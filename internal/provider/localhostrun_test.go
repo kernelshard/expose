@@ -49,6 +49,39 @@ func TestGenerateSSHKey(t *testing.T) {
 	})
 }
 
+func TestVerifyHostKey(t *testing.T) {
+	t.Run("rejects untrusted key (stranger)", func(t *testing.T) {
+		signer, err := generateSSHKey(rand.Reader)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		err = verifyHostKey("localhost.run:22", &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 22}, signer.PublicKey())
+		if err == nil {
+			t.Fatal("expected error for untrusted host key, got nil")
+		}
+		if !strings.Contains(err.Error(), "untrusted host key from localhost.run:22") {
+			t.Fatalf("unexpected error message: %v", err)
+		}
+	})
+
+	t.Run("accepts trusted pinned key", func(t *testing.T) {
+		signer, err := generateSSHKey(rand.Reader)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		fp := ssh.FingerprintSHA256(signer.PublicKey())
+		trustedLHRHostKeys[fp] = true
+		defer delete(trustedLHRHostKeys, fp)
+
+		err = verifyHostKey("localhost.run:22", &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 22}, signer.PublicKey())
+		if err != nil {
+			t.Fatalf("expected trusted key to be accepted, got error: %v", err)
+		}
+	})
+}
+
 func TestLocalhostRun_GettersAndClose(t *testing.T) {
 	p := NewLocalhostRun()
 

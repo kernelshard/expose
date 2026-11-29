@@ -19,6 +19,20 @@ import (
 
 const defaultLocalhostRunServer = "localhost.run:22"
 
+var trustedLHRHostKeys = map[string]bool{
+	"SHA256:pG6qrBxubYfWa1Zadu/V0NUgjEDiBds/7e2xzte/QNM": true, // ed25519
+	"SHA256:FV8IMJ4IYjYUTnd6on7PqbRjaZf4c1EhhEBgeUdE94I": true, // rsa
+}
+
+// verifyHostKey verifies that the remote SSH server's public key matches one of localhost.run's pinned host keys.
+func verifyHostKey(hostname string, remote net.Addr, key ssh.PublicKey) error {
+	fingerprint := ssh.FingerprintSHA256(key)
+	if trustedLHRHostKeys[fingerprint] {
+		return nil
+	}
+	return fmt.Errorf("untrusted host key from %s (%s): %s", hostname, remote, fingerprint)
+}
+
 func generateSSHKey(random io.Reader) (ssh.Signer, error) {
 	_, privKey, err := ed25519.GenerateKey(random)
 	if err != nil {
@@ -105,7 +119,11 @@ func (l *LocalhostRun) Connect(ctx context.Context, localPort int) (string, erro
 		Auth: []ssh.AuthMethod{
 			ssh.PublicKeys(signer),
 		},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+		HostKeyAlgorithms: []string{
+			ssh.KeyAlgoED25519,
+			ssh.KeyAlgoRSA,
+		},
+		HostKeyCallback: verifyHostKey,
 		Timeout:         15 * time.Second,
 	}
 
