@@ -26,6 +26,7 @@ func newTunnelCmd() *cobra.Command {
 	//RunE:  runTunnelCmd,
 	cmd := &cobra.Command{
 		Use:          "tunnel [port]",
+		Aliases:      []string{"http"},
 		Short:        "Expose local server via tunnel",
 		Args:         cobra.MaximumNArgs(1),
 		SilenceUsage: true,

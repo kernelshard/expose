@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/spf13/cobra"
+
 	"github.com/kernelshard/expose/internal/tunnel"
 )
 
@@ -20,6 +22,10 @@ func TestTunnelCmd(t *testing.T) {
 
 	if cmd.Name() != "tunnel" {
 		t.Errorf("expected command name 'tunnel', got '%s'", cmd.Name())
+	}
+
+	if !cmd.HasAlias("http") {
+		t.Errorf("expected command to have alias 'http'")
 	}
 
 	// Check flag parsing
@@ -46,6 +52,22 @@ func TestTunnelCmd(t *testing.T) {
 	}
 	if tokenFlag.Shorthand != "t" {
 		t.Errorf("expected shorthand 't', got %s", tokenFlag.Shorthand)
+	}
+}
+
+func TestHTTPAliasResolvesTunnel(t *testing.T) {
+	root := &cobra.Command{Use: "expose"}
+	root.AddCommand(newTunnelCmd())
+
+	cmd, args, err := root.Find([]string{"http", "8080"})
+	if err != nil {
+		t.Fatalf("unexpected error finding 'http' command: %v", err)
+	}
+	if cmd.Name() != "tunnel" {
+		t.Fatalf("expected resolved command name 'tunnel', got '%s'", cmd.Name())
+	}
+	if len(args) != 1 || args[0] != "8080" {
+		t.Fatalf("expected args ['8080'], got %v", args)
 	}
 }
 
