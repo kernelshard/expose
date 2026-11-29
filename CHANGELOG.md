@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-11-29
+
+### Security
+- Pin official `localhost.run` Ed25519 and RSA SSH host keys and remove `InsecureIgnoreHostKey` ([#129](https://github.com/kernelshard/expose/pull/129)).
+
+### Fixed
+- Resolve proxy connection race and truncated responses on HTTP POST/webhooks in localhostrun provider ([#128](https://github.com/kernelshard/expose/pull/128)).
+- Return HTTP 502 Bad Gateway response when target local application is offline in localhostrun provider ([#128](https://github.com/kernelshard/expose/pull/128)).
+- Support dual-stack IPv6 loopback (`[::1]`) resolution for local application proxying ([#128](https://github.com/kernelshard/expose/pull/128)).
+- Drain SSH banner channel in background to prevent receive window exhaustion ([#128](https://github.com/kernelshard/expose/pull/128)).
+
 ## [0.6.5] - 2026-11-22
 
 ### Added
@@ -211,7 +222,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-[Unreleased]: https://github.com/kernelshard/expose/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/kernelshard/expose/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/kernelshard/expose/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/kernelshard/expose/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/kernelshard/expose/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/kernelshard/expose/compare/v0.6.2...v0.6.3
