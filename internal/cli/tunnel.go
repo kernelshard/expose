@@ -94,6 +94,25 @@ func resolvePort(cmd *cobra.Command, args []string) (int, error) {
 	return port, nil
 }
 
+// resolveServerAddr returns the self-hosted server address from the --server flag,
+// falling back to the "server" key in .expose.yml when the flag is not given.
+// A missing config file is not an error; a malformed or unreadable one is.
+func resolveServerAddr(cmd *cobra.Command) (string, error) {
+	serverAddr, _ := cmd.Flags().GetString("server")
+	if serverAddr != "" {
+		return serverAddr, nil
+	}
+
+	cfg, err := config.Load("")
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", nil
+		}
+		return "", fmt.Errorf("error loading config: %w", err)
+	}
+	return cfg.Server, nil
+}
+
 // runTunnelCmd represents the 'tunnel' command in the CLI application.
 func runTunnelCmd(cmd *cobra.Command, args []string) error {
 	port, err := resolvePort(cmd, args)
@@ -109,7 +128,10 @@ func runTunnelCmd(cmd *cobra.Command, args []string) error {
 
 	// Build the provider here (separation of concerns)
 	// If --server is set, auto-select selfhosted provider
-	serverAddr, _ := cmd.Flags().GetString("server")
+	serverAddr, err := resolveServerAddr(cmd)
+	if err != nil {
+		return err
+	}
 	if serverAddr != "" {
 		providerName = "selfhosted"
 	}
