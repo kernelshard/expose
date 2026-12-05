@@ -14,6 +14,7 @@ const DefaultConfigFile = ".expose.yml"
 type Config struct {
 	Project string `yaml:"project"`
 	Port    int    `yaml:"port"`
+	Server  string `yaml:"server,omitempty"`
 }
 
 // Load reads the configuration from the specified or default file path.
