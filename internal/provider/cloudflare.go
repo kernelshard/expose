@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"regexp"
 	"sync"
@@ -101,6 +102,10 @@ func requestTunnel(ctx context.Context, port int, timeout time.Duration) (string
 
 	// Read stderr for URL and continue draining to prevent pipe deadlock
 	go func() {
+		// Keep draining stderr after the scanner stops (EOF or a line over its
+		// buffer limit); otherwise cloudflared blocks once the pipe buffer fills.
+		defer func() { _, _ = io.Copy(io.Discard, stderr) }()
+
 		scanner := bufio.NewScanner(stderr)
 		var foundURL bool
 		for scanner.Scan() {
