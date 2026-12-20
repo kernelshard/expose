@@ -3,10 +3,52 @@ package provider
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 )
+
+// TestRequestTunnel_DrainsStderrAfterLongLine verifies that cloudflared is not
+// blocked on a full stderr pipe when a log line exceeds the scanner buffer.
+func TestRequestTunnel_DrainsStderrAfterLongLine(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("fake cloudflared is a shell script")
+	}
+
+	dir := t.TempDir()
+	// cloudflared logs to stderr; the URL line is followed by a 1MB line. The
+	// scanner gives up at its 64KB limit, so the rest must still be drained
+	// to keep the child from blocking on a full pipe.
+	script := "#!/bin/sh\n" +
+		"echo https://fake-tunnel.trycloudflare.com >&2\n" +
+		"printf '%01000000d\\n' 0 >&2\n" +
+		"exit 0\n"
+	if err := os.WriteFile(filepath.Join(dir, "cloudflared"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	url, cmd, err := requestTunnel(context.Background(), 3000, 5*time.Second)
+	if err != nil {
+		t.Fatalf("requestTunnel() error: %v", err)
+	}
+	if url != "https://fake-tunnel.trycloudflare.com" {
+		t.Fatalf("requestTunnel() url = %q", url)
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		_ = cmd.Process.Kill()
+		<-done
+		t.Fatal("cloudflared did not exit: stderr pipe was not drained (process blocked on write)")
+	}
+}
 
 // TestCloudflare_Connect tests the Connect method of Cloudflare provider
 func TestCloudflare_Connect(t *testing.T) {
